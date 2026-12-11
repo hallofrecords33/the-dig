@@ -4,48 +4,148 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="The Dig">
 <meta name="theme-color" content="#121016">
 <title>The Dig</title>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#121016;--ink:#f3f1ee;--soft:#a9a4b3;--line:#2a2631;--card:#1a1720;--red:#e8442e;--blue:#7d93ff}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
-body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{padding:20px 16px 8px}
-h1{font:900 44px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
-.sub{color:var(--soft);margin:4px 0 0;font-size:14px}
-.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:12px 16px 24px}
-.card{flex:0 0 min(88vw,440px);scroll-snap-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:12px}
-.cover{width:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;background:#222}
-h2{font:700 22px/1.15 Archivo,sans-serif;margin:0}
-.who{margin:0;color:var(--soft)}
-iframe{width:100%;height:152px;border:0;border-radius:12px}
-.rate{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.rate button{min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 15px Inter,sans-serif}
-.rate button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
-.note{font-size:13px;color:var(--soft);padding:0 16px 24px}
+:root{--bg:#121016;--ink:#f3f1ee;--soft:#a9a4b3;--line:#2c2833;--card:#1b1821;--red:#e8442e;--blue:#6f86ff;--gold:#f2b705}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+a{color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr auto;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:900 30px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
+.count{font-size:13px;color:var(--soft)}
+.crateBtn{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+.stage{position:relative;display:grid;place-items:center;overflow:visible}
+.card{position:absolute;inset:6px 0;display:grid;grid-template-rows:auto auto 1fr;gap:10px;touch-action:none;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.card.gone{opacity:0}
+.sleeveWrap{position:relative;width:min(78vw,340px,42vh);aspect-ratio:1;margin:0 auto}
+.disc{position:absolute;top:4%;left:4%;width:92%;height:92%;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#1d1d1d 2px 4px);box-shadow:0 0 0 1px #000;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.disc::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--lbl,#e8442e)}
+.disc::before{content:"";position:absolute;inset:48.5%;border-radius:50%;background:#111;z-index:1}
+.playing .disc{transform:translateX(38%)}
+.playing .disc{animation:spin 1.8s linear infinite}
+@keyframes spin{from{rotate:0deg}to{rotate:360deg}}
+.sleeve{position:absolute;inset:0;border-radius:6px;overflow:hidden;background:#2a2631;box-shadow:0 18px 40px -18px #000}
+.sleeve img{width:100%;height:100%;object-fit:cover;display:block}
+.sleeve .blank{width:100%;height:100%;display:grid;place-items:center;font:900 28px/1 Archivo,sans-serif;padding:20px;text-align:center;background:linear-gradient(135deg,#2340c8,#e8442e)}
+.playBtn{position:absolute;right:10px;bottom:10px;width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 6px 18px -6px #000}
+.playBtn svg{width:26px;height:26px}
+.ring{position:absolute;inset:-5px;width:74px;height:74px;transform:rotate(-90deg);pointer-events:none}
+.stamp{position:absolute;left:12px;top:12px;padding:6px 12px;border:3px solid currentColor;border-radius:8px;font:900 22px/1 Archivo,sans-serif;letter-spacing:.02em;transform:rotate(-12deg);opacity:0;transition:opacity .15s;background:#0008}
+.info h2{font:700 24px/1.12 Archivo,sans-serif;margin:0;letter-spacing:-.01em}
+.who{margin:2px 0 0;font-weight:600}
+.where{margin:0;color:var(--soft);font-size:14px}
+.why{margin:6px 0 0;font-size:15px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.links a{font-size:14px;font-weight:600;text-decoration:none;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px}
+.links .sp{background:#1db954;color:#06150b;border-color:#1db954}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.tags button{border:1.5px solid var(--line);border-radius:999px;padding:6px 11px;font-size:13px}
+.tags button[aria-pressed=true]{border-color:var(--blue);background:#6f86ff26}
+.tags .neg[aria-pressed=true]{border-color:var(--red);background:#e8442e26}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bar button{min-height:56px;border-radius:14px;font-weight:700;font-size:15px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;gap:0}
+.bar small{font-weight:400;font-size:11px;color:var(--soft)}
+.bar .no{color:#ff8f80}.bar .love{background:var(--red);border-color:var(--red)}
+.hint{font-size:12px;color:var(--soft);text-align:center;margin:6px 0 0}
+.done{text-align:center;color:var(--soft);padding:20px}
+.done b{display:block;font:900 26px/1.1 Archivo,sans-serif;color:var(--ink);margin-bottom:8px}
+.sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px;display:none}
+.sheet.open{display:block}
+.sheet .row{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sheet img,.sheet .ph{width:56px;height:56px;border-radius:4px;object-fit:cover;background:#2a2631}
+.sheet .r{font-weight:700;font-size:13px}
+.sheet .back{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><h1>The Dig</h1><p class="sub">Test build. Swipe sideways. Hit play on a card and see if the whole track plays here.</p></header>
-<div class="deck" id="deck"></div>
-<p class="note">Ratings here are not saved yet. This version only tests playback and the feel.</p>
+<div class="app">
+  <header class="top"><div><h1>The Dig</h1><div class="count" id="count">Loading the crate…</div></div><button class="crateBtn" id="openCrate">Crate</button></header>
+  <main class="stage" id="stage"></main>
+  <footer>
+    <div class="bar" id="bar">
+      <button class="no" data-r="no">No<small>swipe left</small></button>
+      <button data-r="maybe">Maybe<small>swipe down</small></button>
+      <button data-r="yes">Yes<small>swipe right</small></button>
+      <button class="love" data-r="love">Love<small>swipe up</small></button>
+    </div>
+    <p class="hint">Tap the record to play a 30 second clip. Full track opens in Spotify.</p>
+  </footer>
+</div>
+<section class="sheet" id="sheet"><div class="top"><h1>Crate</h1><button class="back" id="closeCrate">Back</button></div><div id="list"></div></section>
+<audio id="audio" preload="none"></audio>
 <script>
 {
-const F=[
-{t:"Danger",a:"The Lijadu Sisters",id:"0rMHMWvUbtamettgcfMINI",c:"https://i.scdn.co/image/ab67616d0000b2737b84b599d7f01fd3f4f41b4e"},
-{t:"Agora ou Nunca Mais",a:"Ana Mazzotti",id:"6UBrFOga9gz2xo39oEb4oQ",c:"https://i.scdn.co/image/ab67616d0000b2734d216803a2d7af9af21cb3ca"},
-{t:"Blink",a:"Hiroshi Yoshimura",id:"7t3VZQzCG5IW3PHRHT6Tip",c:"https://i.scdn.co/image/ab67616d0000b27362162001daa3e45ab2fd47be"}
-];
-document.getElementById("deck").innerHTML=F.map(f=>`<article class="card">
-<img class="cover" src="${f.c}" alt="">
-<div><h2>${f.t}</h2><p class="who">${f.a}</p></div>
-<iframe src="https://open.spotify.com/embed/track/${f.id}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-<div class="rate">${["Love","Yes","Maybe","No"].map(l=>`<button aria-pressed="false">${l}</button>`).join("")}</div>
-</article>`).join("");
-document.addEventListener("click",e=>{const b=e.target.closest(".rate button");if(!b)return;b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+const TAGS=[["melody",0],["harmony",0],["groove",0],["drums",0],["bass",0],["voice",0],["production",0],["feeling",0],["texture",0],["knew it",0],["too polished",1],["too slow",1],["too busy",1],["cheesy",1]];
+const LABEL={love:["LOVE","#e8442e"],yes:["YES","#6f86ff"],maybe:["MAYBE","#f2b705"],no:["NO","#a9a4b3"]};
+const LBL=["#e8442e","#f2b705","#6f86ff","#1db954","#d94f8a","#f4efe6"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const audio=$("audio");
+let finds=[],reacts={},queue=[],cur=null,raf=0;
+try{reacts=JSON.parse(localStorage.getItem("dig.reacts")||"{}")}catch(e){reacts={}}
+const store=()=>{try{localStorage.setItem("dig.reacts",JSON.stringify(reacts))}catch(e){}};
+const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+
+function counts(){const left=finds.filter(f=>!reacts[f.id]?.rating).length;const loved=finds.filter(f=>reacts[f.id]?.rating==="love").length;$("count").textContent=`${left} to hear · ${loved} loved`}
+function nextQueue(){queue=finds.filter(f=>!reacts[f.id]?.rating)}
+function play(){if(!cur?.preview)return;if(audio.src!==cur.preview)audio.src=cur.preview;audio.play().then(()=>{document.querySelector(".card")?.classList.add("playing");tick()}).catch(()=>{})}
+function pause(){audio.pause();document.querySelector(".card")?.classList.remove("playing")}
+function tick(){cancelAnimationFrame(raf);const c=document.querySelector(".ring circle");if(c&&audio.duration){c.style.strokeDashoffset=String(214*(1-audio.currentTime/audio.duration))}if(!audio.paused)raf=requestAnimationFrame(tick)}
+audio.addEventListener("ended",()=>document.querySelector(".card")?.classList.remove("playing"));
+
+function render(auto){
+  pause();counts();nextQueue();const st=$("stage");cur=queue[0]||null;
+  if(!cur){st.innerHTML=`<div class="done"><b>Crate's empty.</b>You've heard everything. New finds land after tonight's dig.</div>`;$("bar").style.visibility="hidden";return}
+  $("bar").style.visibility="visible";const x=reacts[cur.id]||{};const lbl=LBL[[...cur.id].reduce((a,c)=>a+c.charCodeAt(0),0)%LBL.length];
+  const sp=cur.spotify?`https://open.spotify.com/track/${encodeURIComponent(cur.spotify)}`:"";
+  const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(cur.artist+" "+cur.title);
+  st.innerHTML=`<article class="card" id="card">
+   <div class="sleeveWrap" style="--lbl:${lbl}"><div class="disc"></div>
+    <div class="sleeve">${cur.cover?`<img src="${esc(cur.cover)}" alt="">`:`<div class="blank">${esc(cur.artist)}</div>`}<span class="stamp" id="stamp"></span></div>
+    ${cur.preview?`<button class="playBtn" id="playBtn" aria-label="Play clip"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><svg class="ring" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34" fill="none" stroke="#e8442e" stroke-width="4" stroke-dasharray="214" stroke-dashoffset="214" stroke-linecap="round"/></svg></button>`:""}
+   </div>
+   <div class="info"><h2>${esc(cur.title)}</h2><p class="who">${esc(cur.artist)}</p><p class="where">${esc([cur.year,cur.place].filter(Boolean).join(", "))}</p><p class="why">${esc(cur.why)}</p>
+    <div class="links">${sp?`<a class="sp" href="${esc(sp)}" target="_blank" rel="noopener">Full track in Spotify</a>`:""}<a href="${esc(yt)}" target="_blank" rel="noopener">YouTube</a></div></div>
+   <div class="tags">${TAGS.map(([t,n])=>`<button class="${n?"neg":""}" data-t="${esc(t)}" aria-pressed="${(x.tags||[]).includes(t)}">${esc(t)}</button>`).join("")}</div>
+  </article>`;
+  bindSwipe($("card"));if(auto)play();
+}
+function rate(r){
+  if(!cur)return;const card=$("card");const id=cur.id;
+  reacts[id]={...(reacts[id]||{}),rating:r,ratedAt:new Date().toISOString()};store();buzz(r==="love"?[20,40,20]:15);
+  const s=$("stamp");if(s){s.textContent=LABEL[r][0];s.style.color=LABEL[r][1];s.style.opacity=1}
+  const d={no:"translate(-130%,0) rotate(-18deg)",yes:"translate(130%,0) rotate(18deg)",love:"translate(0,-130%)",maybe:"translate(0,130%)"}[r];
+  setTimeout(()=>{card.style.transform=d;card.classList.add("gone")},180);
+  setTimeout(()=>render(true),520);
+}
+function bindSwipe(el){
+  let sx=0,sy=0,dx=0,dy=0,on=false;
+  el.addEventListener("pointerdown",e=>{if(e.target.closest("button,a"))return;on=true;sx=e.clientX;sy=e.clientY;el.style.transition="none";el.setPointerCapture(e.pointerId)});
+  el.addEventListener("pointermove",e=>{if(!on)return;dx=e.clientX-sx;dy=e.clientY-sy;el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`});
+  const end=()=>{if(!on)return;on=false;el.style.transition="";const ax=Math.abs(dx),ay=Math.abs(dy);
+    if(ax>90&&ax>ay)rate(dx>0?"yes":"no");else if(ay>90&&ay>ax)rate(dy<0?"love":"maybe");else el.style.transform="";dx=dy=0};
+  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+}
+document.addEventListener("click",e=>{
+  const rb=e.target.closest("[data-r]");if(rb){rate(rb.dataset.r);return}
+  if(e.target.closest("#playBtn")||e.target.closest(".sleeve")){audio.paused||audio.src!==cur?.preview?play():pause();return}
+  const tb=e.target.closest("[data-t]");if(tb&&cur){const t=new Set(reacts[cur.id]?.tags||[]);t.has(tb.dataset.t)?t.delete(tb.dataset.t):t.add(tb.dataset.t);reacts[cur.id]={...(reacts[cur.id]||{}),tags:[...t]};store();tb.setAttribute("aria-pressed",t.has(tb.dataset.t));buzz(8);return}
+  const un=e.target.closest("[data-undo]");if(un){const r=reacts[un.dataset.undo];if(r){delete r.rating;store()}$("sheet").classList.remove("open");render(false);return}
+});
+$("openCrate").onclick=()=>{pause();const rated=finds.filter(f=>reacts[f.id]?.rating).sort((a,b)=>String(reacts[b.id].ratedAt).localeCompare(String(reacts[a.id].ratedAt)));
+  $("list").innerHTML=rated.length?rated.map(f=>{const r=reacts[f.id];const sp=f.spotify?`https://open.spotify.com/track/${encodeURIComponent(f.spotify)}`:"";return `<div class="row">${f.cover?`<img src="${esc(f.cover)}" alt="">`:`<div class="ph"></div>`}<div><b>${esc(f.title)}</b><div class="where">${esc(f.artist)}${(r.tags||[]).length?" · "+esc(r.tags.join(", ")):""}</div>${sp?`<a class="where" href="${esc(sp)}" target="_blank" rel="noopener">Open in Spotify</a>`:""}</div><div style="text-align:right"><div class="r" style="color:${LABEL[r.rating][1]}">${LABEL[r.rating][0]}</div><button class="where" data-undo="${esc(f.id)}">Hear again</button></div></div>`}).join(""):`<p class="done">Nothing rated yet.</p>`;
+  $("sheet").classList.add("open")};
+$("closeCrate").onclick=()=>$("sheet").classList.remove("open");
+document.addEventListener("keydown",e=>{const k={ArrowLeft:"no",ArrowRight:"yes",ArrowUp:"love",ArrowDown:"maybe"}[e.key];if(k){e.preventDefault();rate(k)}if(e.key===" "){e.preventDefault();audio.paused?play():pause()}});
+fetch("finds.json?v="+Date.now()).then(r=>r.json()).then(d=>{finds=d.sort((a,b)=>String(b.added).localeCompare(String(a.added)));render(false)}).catch(()=>{$("count").textContent="Couldn't load finds. Pull down to retry."});
 }
 </script>
 </body>
