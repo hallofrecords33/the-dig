@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="The Dig">
 <meta name="theme-color" content="#121016">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>The Dig</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -58,6 +60,7 @@ h1{font:900 30px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
 .bar button[aria-pressed=true]{outline:2px solid var(--ink)}
 .bar small{font-weight:400;font-size:11px;color:var(--soft)}
 .bar .no{color:#ff8f80}.bar .love{background:var(--red);border-color:var(--red)}
+.ver{margin:6px 0 0;text-align:center;font-size:11px;color:var(--soft)}
 .done{text-align:center;color:var(--soft);padding:20px}
 .done b{display:block;font:900 26px/1.1 Archivo,sans-serif;color:var(--ink);margin-bottom:8px}
 .sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px;display:none;z-index:5}
@@ -66,7 +69,12 @@ h1{font:900 30px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
 .filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:14px -16px;padding:0 16px}
 .filters button{flex:none;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
 .filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+#grid{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-bottom:8px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.tools .play{background:var(--red);border-color:var(--red)}
+.day{font:700 16px/1.2 Archivo,sans-serif;margin:18px 0 10px}
+.day span{color:var(--soft);font:400 13px Inter,sans-serif}
 .tile{display:grid;gap:6px;text-align:left}
 .tile .art{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:#2a2631}
 .tile b{font-size:14px;line-height:1.2}
@@ -77,7 +85,7 @@ h1{font:900 30px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
 </head>
 <body>
 <div class="app">
-  <header class="top"><div><h1>The Dig</h1><div class="count" id="count">Loading the crate…</div></div><button class="pill" id="openAll">All finds</button></header>
+  <header class="top"><div><h1>The Dig</h1><div class="count" id="count">Loading the crate…</div></div><button class="pill" id="openAll">Archive</button></header>
   <main class="stage" id="stage"></main>
   <footer>
     <div class="bar" id="bar">
@@ -86,19 +94,23 @@ h1{font:900 30px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
       <button data-r="yes">Yes<small>swipe right</small></button>
       <button class="love" data-r="love">Love<small>swipe up</small></button>
     </div>
+    <p class="ver">Build 4 · 11 Dec 2026, 6pm</p>
   </footer>
 </div>
 <section class="sheet" id="sheet"><div class="sheetIn">
-  <div class="top"><h1>All finds</h1><button class="pill" id="closeAll">Back</button></div>
+  <div class="top"><h1>Archive</h1><button class="pill" id="closeAll">Back</button></div>
   <div class="filters" id="filters"></div>
-  <div class="grid" id="grid"></div>
+  <div id="grid"></div>
 </div></section>
 <audio id="audio" preload="none"></audio>
 <script>
 {
 const TAGS=[["melody",0],["harmony",0],["groove",0],["drums",0],["bass",0],["voice",0],["production",0],["feeling",0],["texture",0],["knew it",0],["too polished",1],["too slow",1],["too busy",1],["cheesy",1]];
 const LABEL={love:["LOVE","#e8442e"],yes:["YES","#6f86ff"],maybe:["MAYBE","#f2b705"],no:["NO","#a9a4b3"]};
-const FILTERS=[["all","Everything"],["new","Not rated"],["love","Loved"],["yes","Yes"],["maybe","Maybe"],["no","No"]];
+const FILTERS=[["all","Everything"],["saved","Saved"],["new","Not rated"],["love","Loved"],["yes","Yes"],["maybe","Maybe"],["no","No"]];
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const day=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?`${Number(m[3])} ${MONTHS[Number(m[2])-1]} ${m[1]}`:"Earlier"};
+let playQueue=[];
 const LBL=["#e8442e","#f2b705","#6f86ff","#1db954","#d94f8a","#f4efe6"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
@@ -114,7 +126,7 @@ function counts(){const left=finds.filter(f=>!rated(f)).length;const loved=finds
 function play(){if(!cur?.preview)return;if(audio.src!==cur.preview)audio.src=cur.preview;audio.play().then(()=>{document.querySelector(".card")?.classList.add("playing");tick()}).catch(()=>{})}
 function pause(){audio.pause();document.querySelector(".card")?.classList.remove("playing")}
 function tick(){cancelAnimationFrame(raf);const c=document.querySelector(".ring circle");if(c&&audio.duration){c.style.strokeDashoffset=String(214*(1-audio.currentTime/audio.duration))}if(!audio.paused)raf=requestAnimationFrame(tick)}
-audio.addEventListener("ended",()=>document.querySelector(".card")?.classList.remove("playing"));
+audio.addEventListener("ended",()=>{document.querySelector(".card")?.classList.remove("playing");if(playQueue.length){go(playQueue.shift(),true)}});
 
 function render(auto){
   pause();counts();const st=$("stage");
@@ -154,19 +166,28 @@ function bindSwipe(el){
     if(ax>90&&ax>ay)rate(dx>0?"yes":"no");else if(ay>90&&ay>ax)rate(dy<0?"love":"maybe");else el.style.transform="";dx=dy=0};
   el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
 }
+function match(f){const r=rated(f);return filter==="all"?true:filter==="saved"?(r==="love"||r==="yes"):filter==="new"?!r:r===filter}
+function tile([f,i]){const r=rated(f);return `<button class="tile" data-i="${i}"><div class="art">${art(f)}${r?`<span class="badge" style="color:${LABEL[r][1]}">${LABEL[r][0]}</span>`:""}</div><b>${esc(f.title)}</b><span>${esc(f.artist)}</span></button>`}
 function grid(){
   $("filters").innerHTML=FILTERS.map(([k,l])=>`<button data-f="${k}" aria-pressed="${k===filter}">${l}</button>`).join("");
-  const list=finds.map((f,i)=>[f,i]).filter(([f])=>filter==="all"?true:filter==="new"?!rated(f):rated(f)===filter);
-  $("grid").innerHTML=list.length?list.map(([f,i])=>{const r=rated(f);return `<button class="tile" data-i="${i}"><div class="art">${art(f)}${r?`<span class="badge" style="color:${LABEL[r][1]}">${LABEL[r][0]}</span>`:""}</div><b>${esc(f.title)}</b><span>${esc(f.artist)}</span></button>`}).join(""):`<p class="done">Nothing here yet.</p>`;
+  const list=finds.map((f,i)=>[f,i]).filter(([f])=>match(f));
+  if(!list.length){$("grid").innerHTML=`<p class="done">${filter==="saved"?"Nothing saved yet. Everything you rate Love or Yes lands here.":"Nothing here yet."}</p>`;return}
+  const playable=list.filter(([f])=>f.preview).map(([,i])=>i);
+  let html=playable.length?`<div class="tools"><button class="pill play" data-playall="${playable.join(",")}">▶ Play all ${playable.length}</button><button class="pill" id="copyList">Copy list</button><span class="where" id="copied"></span></div>`:"";
+  const groups=new Map();list.forEach(x=>{const k=day(x[0].added);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
+  for(const [k,items] of groups)html+=`<h3 class="day">${esc(k)} <span>${items.length}</span></h3><div class="grid">${items.map(tile).join("")}</div>`;
+  $("grid").innerHTML=html;
 }
 document.addEventListener("click",e=>{
   const rb=e.target.closest("[data-r]");if(rb){rate(rb.dataset.r);return}
-  if(e.target.closest("#prev")){go(pos-1,false);return}
-  if(e.target.closest("#next")){go(pos+1,false);return}
+  if(e.target.closest("#prev")){playQueue=[];go(pos-1,false);return}
+  if(e.target.closest("#next")){playQueue=[];go(pos+1,false);return}
   if(e.target.closest("#playBtn")||e.target.closest(".sleeve")){audio.paused||audio.src!==cur?.preview?play():pause();return}
   const tb=e.target.closest("[data-t]");if(tb&&cur){const t=new Set(reacts[cur.id]?.tags||[]);t.has(tb.dataset.t)?t.delete(tb.dataset.t):t.add(tb.dataset.t);reacts[cur.id]={...(reacts[cur.id]||{}),tags:[...t]};store();tb.setAttribute("aria-pressed",t.has(tb.dataset.t));buzz(8);return}
   const fb=e.target.closest("[data-f]");if(fb){filter=fb.dataset.f;grid();return}
-  const ti=e.target.closest("[data-i]");if(ti){$("sheet").classList.remove("open");go(Number(ti.dataset.i),true);return}
+  const pa=e.target.closest("[data-playall]");if(pa){playQueue=pa.dataset.playall.split(",").map(Number);$("sheet").classList.remove("open");go(playQueue.shift(),true);return}
+  if(e.target.closest("#copyList")){const txt=finds.filter(match).map(f=>`${f.artist} - ${f.title}${f.spotify?"  https://open.spotify.com/track/"+f.spotify:""}`).join("\n");navigator.clipboard?.writeText(txt).then(()=>{$("copied").textContent="Copied"}).catch(()=>{$("copied").textContent="Couldn't copy"});return}
+  const ti=e.target.closest("[data-i]");if(ti){playQueue=[];$("sheet").classList.remove("open");go(Number(ti.dataset.i),true);return}
 });
 $("openAll").onclick=()=>{pause();grid();$("sheet").classList.add("open")};
 $("closeAll").onclick=()=>$("sheet").classList.remove("open");
