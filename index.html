@@ -88,10 +88,10 @@ h1{font:900 38px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
   <header><h1>The Dig</h1><div class="count" id="count">Loading the crate…</div></header>
   <div class="bar">
     <div class="filters" id="filters"></div>
-    <div class="tools"><button class="pill play" id="playAll">▶ Play all clips</button><button class="pill" id="copyList">Copy list</button><span class="where" id="copied" style="align-self:center"></span><div class="views"><button data-view="grid">Grid</button><button data-view="list">List</button></div></div>
+    <div class="tools"><button class="pill play" id="playAll">▶ Play all clips</button><button class="pill" id="copyList">Copy list</button><button class="pill" id="sendRates">Send ratings to Claude</button><span class="where" id="copied" style="align-self:center"></span><div class="views"><button data-view="grid">Grid</button><button data-view="list">List</button></div></div>
   </div>
   <main id="list"></main>
-  <p class="ver">Build 7 · 12 Dec 2026</p>
+  <p class="ver">Build 8 · 12 Dec 2026</p>
 </div>
 <div class="player" id="player"><div class="pin"><img id="pImg" alt=""><div><div class="t" id="pT"></div><div class="a" id="pA"></div></div><button id="pPlay" aria-label="Play or pause"></button><button class="nx" id="pNext" aria-label="Next clip">›</button></div><div class="prog"><i id="pBar"></i></div></div>
 <audio id="audio" preload="none"></audio>
@@ -170,6 +170,7 @@ document.addEventListener("click",e=>{
 $("pPlay").onclick=()=>{if(cur)toggle(cur)};
 $("pNext").onclick=nextClip;
 $("playAll").onclick=()=>{queue=finds.filter(match).filter(f=>f.preview);const n=queue.shift();if(n)play(n)};
+$("sendRates").onclick=async()=>{const out=Object.entries(reacts).filter(([k,v])=>v&&(v.rating||v.knew||(v.tags&&v.tags.length)||v.saved)).map(([k,v])=>{const f=finds.find(x=>x.id===k)||{};return{id:k,title:f.title,artist:f.artist,...v}});if(!out.length){$("copied").textContent="No ratings yet";return}const txt="THE DIG RATINGS ("+out.length+")\n"+JSON.stringify(out);try{if(navigator.share){await navigator.share({title:"The Dig ratings",text:txt});$("copied").textContent="Sent";return}}catch(e){if(e&&e.name==="AbortError")return}navigator.clipboard?.writeText(txt).then(()=>{$("copied").textContent="Copied. Paste into Claude"}).catch(()=>{$("copied").textContent="Couldn't copy"})};
 $("copyList").onclick=()=>{const txt=finds.filter(match).map(f=>`${f.artist} - ${f.title}${f.spotify?"  https://open.spotify.com/track/"+f.spotify:""}`).join("\n");navigator.clipboard?.writeText(txt).then(()=>{$("copied").textContent="Copied"}).catch(()=>{$("copied").textContent="Couldn't copy"})};
 fetch("finds.json?v="+Date.now()).then(r=>r.json()).then(d=>{finds=d;render()}).catch(()=>{$("count").textContent="Couldn't load finds. Close and reopen to retry."});
 }
