@@ -27,7 +27,7 @@ h1{font:900 38px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
 .filters::-webkit-scrollbar{display:none}
 .filters button,.pill{flex:none;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap}
 .filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tools{display:flex;gap:8px;margin-top:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .pill.play{background:var(--red);border-color:var(--red)}
 .day{font:700 17px/1.2 Archivo,sans-serif;margin:22px 0 10px}
 .day span{color:var(--soft);font:400 13px Inter,sans-serif}
@@ -68,6 +68,17 @@ h1{font:900 38px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
 .pin button.nx{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .prog{max-width:720px;margin:8px auto 0;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--red)}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.tile{display:grid;gap:4px;text-align:left}
+.tile .art{width:100%;height:auto;aspect-ratio:1}
+.tile .art .pb{width:30px;height:30px;right:5px;bottom:5px}
+.tile .nm{font-weight:700;font-size:13px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .ar{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{position:absolute;left:5px;top:5px;font:900 11px/1 Archivo,sans-serif;padding:4px 6px;border-radius:5px;background:#000c}
+.tile.now .art{outline:3px solid var(--red)}
+.views{margin-left:auto;display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.views button{padding:8px 14px;font-size:14px;font-weight:600}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .ver{text-align:center;font-size:11px;color:var(--soft);margin:24px 0 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -77,10 +88,10 @@ h1{font:900 38px/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
   <header><h1>The Dig</h1><div class="count" id="count">Loading the crate…</div></header>
   <div class="bar">
     <div class="filters" id="filters"></div>
-    <div class="tools"><button class="pill play" id="playAll">▶ Play all clips</button><button class="pill" id="copyList">Copy list</button><span class="where" id="copied" style="align-self:center"></span></div>
+    <div class="tools"><button class="pill play" id="playAll">▶ Play all clips</button><button class="pill" id="copyList">Copy list</button><span class="where" id="copied" style="align-self:center"></span><div class="views"><button data-view="grid">Grid</button><button data-view="list">List</button></div></div>
   </div>
   <main id="list"></main>
-  <p class="ver">Build 6 · 12 Dec 2026</p>
+  <p class="ver">Build 7 · 12 Dec 2026</p>
 </div>
 <div class="player" id="player"><div class="pin"><img id="pImg" alt=""><div><div class="t" id="pT"></div><div class="a" id="pA"></div></div><button id="pPlay" aria-label="Play or pause"></button><button class="nx" id="pNext" aria-label="Next clip">›</button></div><div class="prog"><i id="pBar"></i></div></div>
 <audio id="audio" preload="none"></audio>
@@ -95,7 +106,10 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const $=id=>document.getElementById(id);
 const audio=$("audio");
 const day=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?`${Number(m[3])} ${MONTHS[Number(m[2])-1]} ${m[1]}`:"Earlier"};
-let finds=[],reacts={},filter="all",cur=null,queue=[];
+let finds=[],reacts={},filter="all",cur=null,queue=[],view="grid";
+try{view=localStorage.getItem("dig.view")||"grid"}catch(e){}
+const LB={love:["LOVE","#e8442e"],yes:["YES","#6f86ff"],maybe:["MAYBE","#f2b705"],no:["NO","#a9a4b3"]};
+function tile(f){const r=R(f.id).rating,playing=cur&&cur.id===f.id&&!audio.paused;return `<div class="tile${cur&&cur.id===f.id?" now":""}" data-tile="${esc(f.id)}"><button class="art" data-play="${esc(f.id)}" aria-label="Play clip">${f.cover?`<img src="${esc(f.cover)}" alt="" loading="lazy">`:`<div class="blank">${esc(f.artist)}</div>`}${r?`<span class="badge" style="color:${LB[r][1]}">${LB[r][0]}</span>`:""}${f.preview?`<span class="pb">${playing?PAUSE:PLAY}</span>`:""}</button><button data-open="${esc(f.id)}" style="text-align:left;padding:0"><div class="nm">${esc(f.title)}</div><div class="ar">${esc(f.artist)}</div></button></div>`}
 try{reacts=JSON.parse(localStorage.getItem("dig.reacts")||"{}")}catch(e){reacts={}}
 const store=()=>{try{localStorage.setItem("dig.reacts",JSON.stringify(reacts))}catch(e){}};
 const R=id=>reacts[id]||{};
@@ -119,11 +133,12 @@ function render(){
   const list=finds.filter(match);
   if(!list.length){$("list").innerHTML=`<p class="empty">${filter==="saved"?"Nothing saved yet. Rate a find Love or Yes and it lands here.":"Nothing here yet."}</p>`;return}
   const groups=new Map();list.forEach(f=>{const k=day(f.added);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(f)});
-  let h="";for(const [k,items] of groups)h+=`<h3 class="day">${esc(k)} <span>${items.length}</span></h3>${items.map(card).join("")}`;
+  document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
+  let h="";for(const [k,items] of groups)h+=`<h3 class="day">${esc(k)} <span>${items.length}</span></h3>`+(view==="grid"?`<div class="g">${items.map(tile).join("")}</div>`:items.map(card).join(""));
   const open=[...document.querySelectorAll(".find.open")].map(e=>e.dataset.id);
   $("list").innerHTML=h;open.forEach(id=>document.querySelector(`.find[data-id="${CSS.escape(id)}"]`)?.classList.add("open"));
 }
-function updateCard(id){const el=document.querySelector(`.find[data-id="${CSS.escape(id)}"]`);if(!el)return;const f=finds.find(x=>x.id===id);const wasOpen=el.classList.contains("open");const t=document.createElement("div");t.innerHTML=card(f);const n=t.firstElementChild;if(wasOpen)n.classList.add("open");el.replaceWith(n);counts()}
+function updateCard(id){if(view==="grid"){const tl=document.querySelector(`[data-tile="${CSS.escape(id)}"]`);if(tl){const t=document.createElement("div");t.innerHTML=tile(finds.find(x=>x.id===id));tl.replaceWith(t.firstElementChild)}counts();return}const el=document.querySelector(`.find[data-id="${CSS.escape(id)}"]`);if(!el)return;const f=finds.find(x=>x.id===id);const wasOpen=el.classList.contains("open");const t=document.createElement("div");t.innerHTML=card(f);const n=t.firstElementChild;if(wasOpen)n.classList.add("open");el.replaceWith(n);counts()}
 function player(){
   if(!cur){$("player").classList.remove("on");return}
   $("player").classList.add("on");$("pImg").src=cur.cover||"";$("pT").textContent=cur.title;$("pA").textContent=cur.artist;$("pPlay").innerHTML=audio.paused?PLAY:PAUSE;
@@ -139,9 +154,12 @@ audio.addEventListener("play",()=>{player();if(cur)updateCard(cur.id)});
 audio.addEventListener("pause",()=>{player();if(cur)updateCard(cur.id)});
 audio.addEventListener("timeupdate",()=>{$("pBar").style.width=(audio.duration?audio.currentTime/audio.duration*100:0)+"%"});
 audio.addEventListener("ended",()=>{const n=queue.shift();if(n)play(n);else player()});
-function nextClip(){let n=queue.shift();if(!n){const vis=finds.filter(match).filter(f=>f.preview);const i=vis.findIndex(f=>cur&&f.id===cur.id);n=vis[i+1]}if(n){play(n);document.querySelector(`.find[data-id="${CSS.escape(n.id)}"]`)?.scrollIntoView({behavior:"smooth",block:"center"})}}
+function nextClip(){let n=queue.shift();if(!n){const vis=finds.filter(match).filter(f=>f.preview);const i=vis.findIndex(f=>cur&&f.id===cur.id);n=vis[i+1]}if(n){play(n);document.querySelector(`.find[data-id="${CSS.escape(n.id)}"],[data-tile="${CSS.escape(n.id)}"]`)?.scrollIntoView({behavior:"smooth",block:"center"})}}
 document.addEventListener("click",e=>{
   const fb=e.target.closest("[data-f]");if(fb){filter=fb.dataset.f;render();return}
+  const vb=e.target.closest("[data-view]");if(vb){view=vb.dataset.view;try{localStorage.setItem("dig.view",view)}catch(_){}render();return}
+  const ob=e.target.closest("[data-open]");if(ob){const oid=ob.dataset.open;view="list";try{localStorage.setItem("dig.view",view)}catch(_){}render();const el=document.querySelector(`.find[data-id="${CSS.escape(oid)}"]`);if(el){el.classList.add("open");el.scrollIntoView({block:"center"})}return}
+  const pb=e.target.closest("[data-play]");if(pb&&!e.target.closest(".find")){const pf=finds.find(x=>x.id===pb.dataset.play);if(pf){queue=[];toggle(pf)}return}
   const card=e.target.closest(".find");const id=card?.dataset.id;const f=id&&finds.find(x=>x.id===id);
   if(e.target.closest("[data-play]")&&f){queue=[];toggle(f);return}
   const rb=e.target.closest("[data-r]");if(rb&&f){const r=R(id).rating===rb.dataset.r?null:rb.dataset.r;reacts[id]={...R(id),rating:r,ratedAt:new Date().toISOString()};store();try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}updateCard(id);return}
